@@ -20,7 +20,7 @@ impl StorageKey {
     }
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct StateData {
     state: Option<String>,
     data: HashMap<String, Value>,

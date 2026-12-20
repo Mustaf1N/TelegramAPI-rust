@@ -103,30 +103,7 @@ impl ApiClient {
             let part = reqwest::multipart::Part::bytes(bytes).file_name(filename);
             form = form.part(name, part);
         }
-        for attempt in 0..=self.max_retries {
-            let attempt_form = form.try_clone().ok_or_else(|| {
-                BotError::Message("multipart form cannot be cloned for retry".to_string())
-            })?;
-            match self.call_multipart_once::<T>(method, attempt_form).await {
-                Ok(value) => return Ok(value),
-                Err(error) => {
-                    let is_last = attempt == self.max_retries;
-                    match retry_delay(&error, attempt) {
-                        Some(delay) if !is_last => {
-                            tracing::warn!(
-                                method,
-                                attempt,
-                                delay_ms = delay.as_millis(),
-                                "retrying telegram api call"
-                            );
-                            tokio::time::sleep(delay).await;
-                        }
-                        _ => return Err(error),
-                    }
-                }
-            }
-        }
-        Err(BotError::Message("unreachable retry loop".to_string()))
+        self.call_multipart_once(method, form).await
     }
 
     async fn call_multipart_once<T: DeserializeOwned>(

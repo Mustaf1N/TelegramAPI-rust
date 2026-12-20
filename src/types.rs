@@ -905,8 +905,9 @@ impl InlineQueryResult {
     }
 
     pub fn with_thumbnail(mut self, url: impl Into<String>) -> Self {
-        self.thumbnail_url = Some(url.into());
-        self.thumb_url = Some(url.into());
+        let url = url.into();
+        self.thumbnail_url = Some(url.clone());
+        self.thumb_url = Some(url);
         self
     }
 }
