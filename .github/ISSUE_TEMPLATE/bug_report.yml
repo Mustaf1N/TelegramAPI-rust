@@ -1,0 +1,39 @@
+name: Bug report
+description: Something behaves differently from what the docs say, or crashes
+labels: ["bug"]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Short, precise description of the behaviour you saw.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Reproduction
+      description: "A minimal main.rs is ideal. Please remove your real bot token — never paste it into an issue."
+      placeholder: "router.on_message(command(\"start\"), |ctx| async move { ... })"
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: telegram-api-rust version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: rustc version
+      placeholder: "rustc 1.85.0"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Logs
+      description: "The relevant part of the log around the failure (RUST_LOG=debug helps)."
+      render: text
