@@ -20,7 +20,7 @@ impl<T: Filter + ?Sized> Filter for Arc<T> {
     }
 }
 
-pub trait FilterExt: Filter {
+pub trait FilterExt: Filter + 'static {
     fn and<F: Filter + 'static>(self, other: F) -> Box<dyn Filter>
     where
         Self: Sized,
@@ -51,7 +51,7 @@ pub trait FilterExt: Filter {
     }
 }
 
-impl<T: Filter> FilterExt for T {}
+impl<T: Filter + 'static> FilterExt for T {}
 
 pub struct AndFilter {
     pub a: Box<dyn Filter>,
