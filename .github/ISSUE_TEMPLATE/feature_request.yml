@@ -1,0 +1,21 @@
+name: Feature request
+description: An idea for the engine — a filter, a method wrapper, a transport option
+labels: ["enhancement"]
+body:
+  - type: textarea
+    attributes:
+      label: The idea
+      description: One or two sentences on what you want to be possible.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Why
+      description: What are you building that this unblocks? Workarounds you tried?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Sketch of the API
+      description: "How would you like to call it? Pseudo-code is fine — matching the existing style matters more than exact names."
+      placeholder: "router.on_message(my_filter, |ctx| async move { ... })"
