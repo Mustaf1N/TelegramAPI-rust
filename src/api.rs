@@ -781,6 +781,7 @@ fn decode_envelope<T: DeserializeOwned>(
 }
 
 /// Edit methods return the edited message, or `true` for inline ones.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(untagged)]
 pub enum MessageOrBool {

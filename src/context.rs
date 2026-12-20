@@ -31,9 +31,9 @@ impl Context {
         self.update
             .message
             .as_ref()
-            .or_else(|| self.update.edited_message.as_ref())
-            .or_else(|| self.update.channel_post.as_ref())
-            .or_else(|| self.update.edited_channel_post.as_ref())
+            .or(self.update.edited_message.as_ref())
+            .or(self.update.channel_post.as_ref())
+            .or(self.update.edited_channel_post.as_ref())
             .or_else(|| {
                 self.update
                     .callback_query
@@ -47,9 +47,9 @@ impl Context {
         self.update
             .message
             .as_ref()
-            .or_else(|| self.update.edited_message.as_ref())
-            .or_else(|| self.update.channel_post.as_ref())
-            .or_else(|| self.update.edited_channel_post.as_ref())
+            .or(self.update.edited_message.as_ref())
+            .or(self.update.channel_post.as_ref())
+            .or(self.update.edited_channel_post.as_ref())
     }
 
     pub fn callback_query(&self) -> Option<&CallbackQuery> {
