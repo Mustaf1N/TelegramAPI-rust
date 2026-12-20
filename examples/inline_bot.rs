@@ -43,9 +43,8 @@ async fn main() -> telegram_api::error::BotResult<()> {
             )
             .with_thumbnail("https://telegram.org/img/t_full_logo.png"),
         ];
-        ctx.bot
-            .answer_inline_query(AnswerInlineQueryParams::new(query.id, results).with_cache_time(5))
-            .await?;
+        let params = AnswerInlineQueryParams::new(query.id, results).with_cache_time(5);
+        ctx.bot.answer_inline_query(&params).await?;
         Ok(())
     });
 

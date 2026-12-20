@@ -403,9 +403,9 @@ fn chat_and_user(update: &Update) -> (i64, i64) {
     let message = update
         .message
         .as_ref()
-        .or_else(|| update.edited_message.as_ref())
-        .or_else(|| update.channel_post.as_ref())
-        .or_else(|| update.edited_channel_post.as_ref());
+        .or(update.edited_message.as_ref())
+        .or(update.channel_post.as_ref())
+        .or(update.edited_channel_post.as_ref());
     if let Some(message) = message {
         let user_id = message.from.as_ref().map(|u| u.id).unwrap_or(0);
         return (message.chat.id, user_id);
