@@ -71,7 +71,7 @@ async fn main() -> telegram_api::error::BotResult<()> {
         ctx.answer_callback(Some("Saved!")).await?;
         ctx.fsm.clear().await?;
         ctx.reply(format!(
-            "Done. {name}, {age} — saved to this chat's dialog memory. \
+            "Done. {name}, {age} saved to this chat's dialog memory. \
              In a real bot you would write it to a database here. /start to go again."
         ))
         .await?;

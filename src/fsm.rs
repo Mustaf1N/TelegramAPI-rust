@@ -7,7 +7,6 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 
-/// One conversation: a user talking to the bot in one chat.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct StorageKey {
     pub chat_id: i64,
@@ -26,8 +25,6 @@ struct StateData {
     data: HashMap<String, Value>,
 }
 
-/// Where dialog states live. Implement for Redis/Postgres/etc.;
-/// the dispatcher talks to bots only through this.
 pub trait Storage: Send + Sync {
     fn get_state<'a>(&'a self, key: &'a StorageKey) -> BoxFuture<'a, BotResult<Option<String>>>;
     fn set_state<'a>(
@@ -47,7 +44,6 @@ pub trait Storage: Send + Sync {
     fn clear<'a>(&'a self, key: &'a StorageKey) -> BoxFuture<'a, BotResult<()>>;
 }
 
-/// In-memory storage. Fine for tests and small bots; gone on restart.
 #[derive(Debug, Default)]
 pub struct MemoryStorage {
     states: RwLock<HashMap<StorageKey, StateData>>,
@@ -117,7 +113,6 @@ impl Storage for MemoryStorage {
     }
 }
 
-/// A dialog state name like `"Survey:name"`. Plain strings work too.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct State(pub String);
 
@@ -139,7 +134,6 @@ impl From<String> for State {
     }
 }
 
-/// Per-conversation handle into the storage (`ctx.fsm` in handlers).
 #[derive(Clone)]
 pub struct FsmContext {
     storage: Arc<dyn Storage>,
@@ -155,13 +149,11 @@ impl FsmContext {
         self.storage.get_state(&self.key).await
     }
 
-    /// Enter a state, or leave the machine with `None` (data is kept).
     pub async fn set_state(&self, state: impl Into<Option<State>>) -> BotResult<()> {
         let state = state.into().map(|s| s.0);
         self.storage.set_state(&self.key, state).await
     }
 
-    /// Dialog over: state and data are gone.
     pub async fn clear(&self) -> BotResult<()> {
         self.storage.clear(&self.key).await
     }

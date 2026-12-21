@@ -5,7 +5,6 @@ use crate::params::*;
 use crate::types::*;
 use std::sync::{Arc, RwLock};
 
-/// The bot handle handlers work with. Clones share one client and storage.
 #[derive(Clone)]
 pub struct Bot {
     api: ApiClient,
@@ -18,7 +17,6 @@ impl Bot {
         Self::with_client(ApiClient::new(token))
     }
 
-    /// Start from a preconfigured client (local server, custom retries).
     pub fn with_client(api: ApiClient) -> Self {
         Self {
             api,
@@ -27,13 +25,11 @@ impl Bot {
         }
     }
 
-    /// Use your own FSM storage (Redis, Postgres, ...).
     pub fn with_storage(mut self, storage: Arc<dyn Storage>) -> Self {
         self.storage = storage;
         self
     }
 
-    /// The raw client, for anything not wrapped here.
     pub fn api(&self) -> &ApiClient {
         &self.api
     }
@@ -42,12 +38,10 @@ impl Bot {
         self.storage.clone()
     }
 
-    /// Bot username (no `@`), known after `get_me` ran.
     pub fn username(&self) -> Option<String> {
         self.username.read().ok().and_then(|g| g.clone())
     }
 
-    /// `getMe` — also caches the username used for `/cmd@BotName` matching.
     pub async fn get_me(&self) -> BotResult<User> {
         let me = self.api.get_me().await?;
         if let Some(name) = &me.username {
@@ -62,7 +56,6 @@ impl Bot {
         self.api.send_message(params).await
     }
 
-    /// Plain text message, the 90% case.
     pub async fn send_text(&self, chat_id: i64, text: impl Into<String>) -> BotResult<Message> {
         self.api
             .send_message(&SendMessageParams::new(chat_id, text.into()))

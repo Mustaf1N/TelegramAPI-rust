@@ -4,9 +4,6 @@ use crate::types::Update;
 use serde_json::json;
 use std::time::Duration;
 
-/// Long polling: pulls updates with `getUpdates`, feeds the dispatcher,
-/// retries with backoff, stops on Ctrl+C. A crashing handler is logged,
-/// not fatal.
 pub struct Poller {
     dispatcher: Dispatcher,
     allowed_updates: Vec<String>,
@@ -29,26 +26,21 @@ impl Poller {
         }
     }
 
-    /// Which update kinds Telegram should send. Default: all of them.
     pub fn with_allowed_updates(mut self, kinds: Vec<UpdateKind>) -> Self {
         self.allowed_updates = kinds.iter().map(|k| k.as_str().to_string()).collect();
         self
     }
 
-    /// Seconds Telegram holds each `getUpdates` call open. Default: 30.
     pub fn with_timeout(mut self, timeout: i64) -> Self {
         self.timeout = timeout;
         self
     }
 
-    /// Drop updates queued while the bot was down, instead of working
-    /// through the backlog on startup. The webhook is deleted either way.
     pub fn with_drop_pending(mut self, drop: bool) -> Self {
         self.drop_pending = drop;
         self
     }
 
-    /// Extra pause between polls, in milliseconds. Usually unnecessary.
     pub fn with_poll_interval_ms(mut self, ms: u64) -> Self {
         self.poll_interval_ms = ms;
         self

@@ -10,29 +10,20 @@
 [![MSRV](https://img.shields.io/badge/MSRV-1.75-blue?style=flat-square)](https://www.rust-lang.org/tools/install)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 
-[English](README.md) · [Русский](README.ru.md) · [Беларуская](README.be.md)
+[English](README.md) | [Русский](README.ru.md) | [Беларуская](README.be.md)
 
 </div>
 
-A Telegram Bot API framework for Rust that borrows the shape you already know from aiogram and telebot — dispatcher, routers, filters, FSM, middlewares, polling and webhooks — and rebuilds it on Tokio with a small, fast core: one pooled HTTP client, one JSON envelope decoder, retries that honour Telegram's `retry_after`, and no global state anywhere.
+Async Telegram Bot API framework for Rust, built on Tokio. It provides a bot handle, dispatcher, routers, filters, FSM storage, middlewares, long polling and a small webhook server. The HTTP client is pooled, API errors are typed, and retries respect Telegram's `retry_after`.
 
 ```toml
 [dependencies]
 telegram-api-rust = "0.1"
 ```
 
-## Why this exists
-
-Writing a Telegram bot in Rust used to mean choosing between a polished framework that hides too much and a raw HTTP client where you hand-roll update loops, command parsing and dialog state yourself. This crate is the middle ground:
-
-- **Familiar structure.** `Bot`, `Dispatcher`, `Router`, filters like `command("start")`, FSM states per chat — the concepts transfer from aiogram/telebot almost one to one.
-- **Typed end to end.** Every Bot API method is a Rust call with a typed result (`send_message`, `send_photo`, `answer_inline_query`, ...), and `ApiClient::call` is there for the methods we have not wrapped yet.
-- **Built to stay fast.** Connection pooling with HTTP/2, zero-copy envelope decoding through `serde_json`, per-update contexts instead of locks in the hot path, and `panic = "abort"` + fat LTO in the release profile.
-- **No magic, no globals.** Handlers get everything through one `Context` value. Clone the bot, share the dispatcher, run ten bots in one process if you want.
-
 ## Quick start
 
-Create a bot with [@BotFather](https://t.me/BotFather), put its token into the `BOT_TOKEN` environment variable, and run:
+Create a bot with [@BotFather](https://t.me/BotFather), set `BOT_TOKEN`, and run:
 
 ```rust
 use telegram_api::filter::command;
@@ -60,57 +51,53 @@ async fn main() -> telegram_api::error::BotResult<()> {
 }
 ```
 
-That is a working bot: `/start` greets, everything else is echoed. The full version with `/help`, `/ping` and logging is in [`examples/echo_bot.rs`](examples/echo_bot.rs) — run it with `cargo run --example echo_bot`.
+A complete example with `/help`, `/ping` and logging is in [`examples/echo_bot.rs`](examples/echo_bot.rs). Run it with `cargo run --example echo_bot`.
 
-## The pieces
+## Overview
 
-| Piece | What it does |
+| Part | Purpose |
 |---|---|
-| [`Bot`](https://docs.rs/telegram-api-rust) | The handle your handlers call. Owns the API client and the FSM storage. |
-| [`ApiClient`](https://docs.rs/telegram-api-rust/telegram_api/api/struct.ApiClient.html) | The raw client: every method typed, multipart uploads, retries, custom base URL for a local Bot API server. |
-| [`Dispatcher`] / [`Router`] | Route updates to handlers. Routers compose, first match wins, handlers are plain async closures. |
-| [`filter`] | Conditions: commands, text globs, callback data, chat types, FSM state — plus `and` / `or` / `not` combinators and a trait for your own. |
-| [`fsm`] | Per-chat dialog state with a pluggable storage. In-memory for tests and small bots; implement `Storage` for Redis/Postgres. |
-| [`middleware`] | Wrap every handler: logging, per-user throttling, friendly error replies, or your own logic. |
-| [`Poller`] / [`serve_webhook`](webhook) | Long polling with backoff, or an HTTP webhook server — both stop cleanly on Ctrl+C. |
-| [`keyboards`] | Builders for inline and reply keyboards with `.adjust()` row sizing. |
+| `Bot` | Client handle used by handlers. Owns the API client and FSM storage. |
+| `ApiClient` | Raw typed client with multipart uploads, retries and a custom base URL. |
+| `Dispatcher` / `Router` | Routes updates to handlers. Routers are checked in order and the first match wins. |
+| `filter` | Command, text, callback data, chat type and FSM filters with `and` / `or` / `not` combinators. |
+| `fsm` | Per-chat dialog state with a `Storage` trait and an in-memory implementation. |
+| `middleware` | Logging, throttling and error reply wrappers, plus custom middlewares. |
+| `Poller` / `serve_webhook` | Long polling with backoff or an HTTP webhook server. Both stop on Ctrl+C. |
+| `keyboards` | Builders for inline and reply keyboards. |
 
 ## Examples
 
-| Example | Shows |
+| Example | Content |
 |---|---|
-| [`echo_bot`](examples/echo_bot.rs) | Commands, command menu, catch-all handler, logging middleware. |
-| [`dialog_bot`](examples/dialog_bot.rs) | A real FSM survey: states, stored answers, inline confirm buttons, `/cancel`. |
-| [`inline_bot`](examples/inline_bot.rs) | Inline queries answering with article results. |
+| [`echo_bot`](examples/echo_bot.rs) | Commands, command menu, catch-all handler and logging middleware. |
+| [`dialog_bot`](examples/dialog_bot.rs) | FSM survey with stored answers, inline buttons and `/cancel`. |
+| [`inline_bot`](examples/inline_bot.rs) | Inline queries returning article results. |
 
 ## Documentation
 
-Longer reads live in [`docs/`](docs/):
+More information is in [`docs/`](docs/):
 
-- [Getting started](docs/getting-started.md) — token, project setup, first run.
-- [Handlers and filters](docs/handlers-and-filters.md) — every registration method and filter, combinators, custom filters.
-- [FSM and dialogs](docs/fsm-and-dialogs.md) — states, data bags, writing your own storage.
-- [Keyboards and media](docs/keyboards-and-media.md) — builders, uploads, parse modes, escaping user text safely.
-- [Middlewares](docs/middlewares.md) — what they see, the built-ins, writing your own.
-- [Running your bot](docs/running.md) — polling vs webhooks, local Bot API server, logging, graceful shutdown.
-- [API reference](docs/api-reference.md) — the typed methods and the `call()` escape hatch.
+- [Getting started](docs/getting-started.md)
+- [Handlers and filters](docs/handlers-and-filters.md)
+- [FSM and dialogs](docs/fsm-and-dialogs.md)
+- [Keyboards and media](docs/keyboards-and-media.md)
+- [Middlewares](docs/middlewares.md)
+- [Running your bot](docs/running.md)
+- [API reference](docs/api-reference.md)
 
-Every public item also carries doc comments, so `cargo doc --open` (or [docs.rs](https://docs.rs/telegram-api-rust)) is always up to date with the code.
+## Notes
 
-## Design notes
-
-A few decisions worth knowing before you build on this:
-
-- **Handlers are closures.** `router.on_message(command("start"), |ctx| async move { ... })`. No macros, no derive, no registration attributes — if it compiles, it runs.
-- **First match wins.** Routers are tried in inclusion order and handlers in registration order. Put specific filters first, catch-alls last.
-- **Errors are values.** Handlers return `BotResult<()>`; the poller logs a failed handler and keeps going, the webhook answers 200 (Telegram retries non-2xx, which is rarely what you want).
-- **Retries respect Telegram.** `429` waits for `retry_after`; network errors back off exponentially; other API errors are returned immediately, because Telegram will not change its mind.
-- **FSM keys are `(chat_id, user_id)`.** A dialog in two different chats never collides, and the same user can run two dialogs at once.
+- Handlers are plain async closures registered on routers. There are no macros or attributes.
+- The first matching handler handles the update.
+- Handlers return `BotResult<()>`. Polling and webhooks log handler errors and continue.
+- `429` responses wait for `retry_after`. Network errors use exponential backoff. Other API errors are returned immediately.
+- FSM state is keyed by `(chat_id, user_id)`.
 
 ## Contributing
 
-Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for the setup (`cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test` should all pass). Security reports go through [SECURITY.md](SECURITY.md), please don't open a public issue for those.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues should follow [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT. Do what you want, just keep the notice. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

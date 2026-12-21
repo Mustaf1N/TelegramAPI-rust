@@ -1,15 +1,15 @@
 # Handlers and filters
 
-A handler is an async closure that receives a `Context`. A filter is a condition checked before the handler runs. Registration order is match order: the dispatcher tries routers in the order they were included, and handlers inside a router in the order they were registered. The first handler whose kind and filters all pass handles the update — and then routing stops.
+A handler is an async closure that receives a `Context`. A filter is checked before the handler runs. Routers are checked in inclusion order and handlers in registration order. The first matching handler processes the update and routing stops.
 
 ## Registration methods
 
-Every method below takes a filter (where shown) and a handler closure `|ctx| async move { ... }`, and returns `&mut Router` so registrations chain.
+Each method takes a filter where shown and a handler closure `|ctx| async move { ... }`. It returns `&mut Router`.
 
-| Method | Listens to | Filter |
+| Method | Update kind | Filter |
 |---|---|---|
 | `on_message(filter, handler)` | `message` | required |
-| `on_any_message(handler)` | `message` | none (catch-all) |
+| `on_any_message(handler)` | `message` | none |
 | `on_edited_message(filter, handler)` | `edited_message` | required |
 | `on_channel_post(filter, handler)` | `channel_post` | required |
 | `on_callback_query(filter, handler)` | `callback_query` | required |
@@ -23,33 +23,33 @@ Every method below takes a filter (where shown) and a handler closure `|ctx| asy
 | `on_poll_answer(handler)` | `poll_answer` | none |
 | `on_chat_boost(handler)` | `chat_boost` | none |
 
-For anything unusual there is `router.on(kind, filters, handler)` taking an `UpdateKind` and a `Vec<Box<dyn Filter>>`.
+For custom cases, use `router.on(kind, filters, handler)` with an `UpdateKind` and `Vec<Box<dyn Filter>>`.
 
 ## Built-in filters
 
-Filters live in the `telegram_api::filter` module (most constructors are re-exported at the crate root).
+Filters are in `telegram_api::filter` (most constructors are also re-exported at the crate root).
 
 | Constructor | Matches |
 |---|---|
-| `command("start")` | A `/start` command, including `/start@YourBot` mentions; mentions of other bots are ignored. |
+| `command("start")` | A `/start` command, including `/start@YourBot`. Other bot mentions are ignored. |
 | `commands(&["start", "help"])` | Any of the listed commands. |
-| `text("hello *")` | Message text matching a glob pattern (`*` = anything, `?` = one character). |
-| `text_equals("yes")` | Message text exactly equal to the string. |
+| `text("hello *")` | Message text matching a glob pattern (`*` is any text, `?` is one character). |
+| `text_equals("yes")` | Message text equal to the string. |
 | `contains("refund")` | Message text containing the substring. |
-| `callback_data("menu:")` | Callback query whose `data` starts with the prefix. |
-| `state_is(&["Survey:name"])` | The conversation's FSM state is one of the listed states. |
-| `any_state()` | The conversation is inside the state machine (any state set). |
-| `private_chat()` | Private chats only. |
-| `group_chat()` | Group and supergroup chats. |
-| `chat_type("channel")` | The given Telegram chat type. |
-| `has_photo()` | Messages carrying a photo. |
-| `has_media()` | Messages with any attachment (photo, document, video, animation, audio, voice, sticker, video note). |
-| `from_user(123456789)` | Updates from that specific user id. |
-| `filter_fn(closure)` | Your own closure `|ctx| -> BoxFuture<BotResult<bool>>`. |
+| `callback_data("menu:")` | Callback data starting with the prefix. |
+| `state_is(&["Survey:name"])` | FSM state is one of the listed states. |
+| `any_state()` | Any FSM state is set. |
+| `private_chat()` | Private chats. |
+| `group_chat()` | Groups and supergroups. |
+| `chat_type("channel")` | The given chat type. |
+| `has_photo()` | Messages with a photo. |
+| `has_media()` | Messages with any attachment. |
+| `from_user(123456789)` | Updates from a specific user id. |
+| `filter_fn(closure)` | Custom closure `|ctx| -> BoxFuture<BotResult<bool>>`. |
 
 ## Combining filters
 
-Every filter has `.and()`, `.or()` and `.not()` methods (the `FilterExt` trait):
+Filters support `.and()`, `.or()` and `.not()` through `FilterExt`:
 
 ```rust
 use telegram_api::filter::{command, private_chat, FilterExt};
@@ -65,29 +65,30 @@ router.on_message(
 );
 ```
 
-`and` short-circuits: the left side failing means the right side is never checked (matters when the right side is `state_is`, which touches storage).
+`and` stops evaluating when the left side returns false.
 
-## The `Context` in your handler
+## The Context
 
-`ctx.update` is the raw [`Update`](../src/types.rs) — every field Telegram sent. On top of that:
+`ctx.update` contains the raw `Update`. The context also provides:
 
-- `ctx.bot` — the `Bot` handle for API calls outside the current chat.
-- `ctx.fsm` — the dialog state of this conversation (see [FSM](fsm-and-dialogs.md)).
-- `ctx.command` — `Some(ParsedCommand)` when the message is a command: lower-cased `name`, the rest of the text as `args`, and the `@mention` if any.
-- `ctx.chat_id()` / `ctx.user_id()` — extracted ids, `None` where Telegram provides none (inline queries have no chat, channel posts usually have no author).
-- `ctx.text()` — message text (or the inline query string for inline updates).
-- `ctx.message()` — the message, including the one inside a callback query; `ctx.direct_message()` skips callbacks.
-- `ctx.reply(text)` / `ctx.reply_with_markup(text, markup)` — answer in the current chat (including the chat a callback came from).
-- `ctx.answer_callback(text)` — stop the loading spinner on a pressed button.
-- `ctx.edit_current_text(text)` — rewrite the message the callback came from.
+- `ctx.bot`: the `Bot` handle.
+- `ctx.fsm`: dialog state for this conversation.
+- `ctx.command`: `Some(ParsedCommand)` for commands.
+- `ctx.chat_id()` and `ctx.user_id()`: extracted ids, if present.
+- `ctx.text()`: message text or inline query string.
+- `ctx.message()`: the message, including one from a callback query.
+- `ctx.direct_message()`: only real messages.
+- `ctx.reply(text)` and `ctx.reply_with_markup(text, markup)`.
+- `ctx.answer_callback(text)`: stops the button loading indicator.
+- `ctx.edit_current_text(text)`: edits the message that sent a callback.
 
 ## Errors
 
-Handlers return `BotResult<()>`. Use `?` on API calls. What happens to an error depends on the transport: the poller logs it and moves on to the next update; the webhook server logs it and still answers 200 (Telegram would otherwise redeliver the update, usually duplicating side effects). If you would rather show the user a friendly message, wrap handlers in `error_reply` middleware — see [Middlewares](middlewares.md).
+Handlers return `BotResult<()>`. The poller and webhook server log handler errors and continue. Use the `error_reply` middleware if you want to send a reply on error.
 
-## Writing a custom filter
+## Custom filters
 
-Implement the `Filter` trait and return a boxed future:
+Implement the `Filter` trait:
 
 ```rust
 use telegram_api::context::Context;
@@ -107,4 +108,4 @@ impl Filter for MinLength {
 }
 ```
 
-For one-off conditions, `filter_fn(|ctx| Box::pin(async move { /* ... */ }))` avoids a struct.
+For a one-off condition, `filter_fn` avoids creating a struct.

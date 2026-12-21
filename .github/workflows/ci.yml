@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -26,22 +25,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - name: Check formatting
-        run: |
-          cargo fmt --all -- --check 2>&1 | tee fmt.log
-      - name: Report diagnostics
-        if: failure() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "### ❌ Format failed"
-            echo '```'
-            sed -E 's/\x1B\[[0-9;]*[mK]//g' fmt.log | tail -n 120
-            echo '```'
-            echo "Run \`cargo fmt --all\` locally and commit the result."
-          } > diag.md
-          gh pr comment ${{ github.event.pull_request.number }} --body-file diag.md
+      - run: cargo fmt --all -- --check
 
   clippy:
     name: Clippy
@@ -51,22 +35,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - name: Clippy (all targets)
-        run: |
-          set -o pipefail
-          cargo clippy --all-targets -- -D warnings 2>&1 | tee clippy.log
-      - name: Report diagnostics
-        if: failure() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "### ❌ Clippy failed"
-            echo '```'
-            sed -E 's/\x1B\[[0-9;]*[mK]//g' clippy.log | grep -E "^(error|warning)" -A 6 | tail -n 200
-            echo '```'
-          } > diag.md
-          gh pr comment ${{ github.event.pull_request.number }} --body-file diag.md
+      - run: cargo clippy --all-targets -- -D warnings
 
   test:
     name: Test
@@ -74,28 +43,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Run tests (unit + doctests + examples build)
-        run: |
-          set -o pipefail
-          cargo test 2>&1 | tee test.log
-      - name: Report diagnostics
-        if: failure() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo "### ❌ Tests failed"
-            echo '```'
-            sed -E 's/\x1B\[[0-9;]*[mK]//g' test.log | tail -n 200
-            echo '```'
-          } > diag.md
-          gh pr comment ${{ github.event.pull_request.number }} --body-file diag.md
+      - run: cargo test
 
   build:
-    name: Build release
+    name: Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Build library and examples (release)
-        run: cargo build --release --lib --examples
+      - run: cargo build --release --lib --examples

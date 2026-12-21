@@ -2,7 +2,7 @@
 
 ## Inline keyboards
 
-`InlineKeyboardBuilder` collects buttons into rows. `button()` appends a callback button to the current row, `new_row()` starts a fresh one, and `adjust()` re-lays everything into rows of the given widths (cycling: `adjust(&[2, 1])` gives rows of 2, 1, 2, 1...):
+`InlineKeyboardBuilder` collects buttons into rows. `button()` adds a callback button to the current row, `new_row()` starts a new row, and `adjust()` redistributes rows using the given widths:
 
 ```rust
 use telegram_api::keyboards::InlineKeyboardBuilder;
@@ -17,17 +17,17 @@ let keyboard = InlineKeyboardBuilder::new()
 ctx.reply_with_markup("How was it?", keyboard).await?;
 ```
 
-Attach it to any send with `SendMessageParams::with_reply_markup`, or use `ctx.reply_with_markup(text, markup)` in handlers. Buttons themselves come from `inline_button(text, data)` and `url_button(text, url)` when you build rows by hand with `.row(vec![...])`.
+Use `SendMessageParams::with_reply_markup` or `ctx.reply_with_markup` to attach a keyboard. For manual rows, use `inline_button(text, data)` and `url_button(text, url)` with `.row(vec![...])`.
 
-Prefix your `callback_data` values (`"vote:yes"`, `"page:3"`, `"admin:ban:42"`) and filter with `callback_data("vote:")` — it is the simplest routing scheme that scales.
+Prefix callback data values (`"vote:yes"`, `"page:3"`) and match them with `callback_data("vote:")` or `callback_data("page:")`.
 
 ## Reply keyboards
 
-`ReplyKeyboardBuilder` works the same way, plus buttons that ask Telegram to share the user's phone or location (`contact_button`, `location_button`), and modifiers `.resize(true)`, `.one_time(true)` and `.placeholder("Type here...")`. Removing a keyboard is one line: `ReplyMarkup::remove()`.
+`ReplyKeyboardBuilder` works the same way and also provides `contact_button` and `location_button`. Modifiers include `.resize(true)`, `.one_time(true)` and `.placeholder("Type here...")`. Remove a keyboard with `ReplyMarkup::remove()`.
 
 ## Sending media by reference
 
-When Telegram already knows a file (a `file_id` from an incoming message, a URL), send it directly through the typed params:
+If Telegram already knows the file, send a `file_id` or URL with the parameter structs:
 
 ```rust
 use telegram_api::params::SendPhotoParams;
@@ -37,11 +37,11 @@ ctx.bot.send_photo(
 ).await?;
 ```
 
-The same pattern exists for documents, video, animations, audio and voice. `send_media_group` takes `InputMedia` values (`InputMedia::photo(...)`, `InputMedia::video(...)`, with `.with_caption(...)`).
+The same pattern works for documents, video, animations, audio and voice. `send_media_group` accepts `InputMedia` values.
 
 ## Uploading bytes
 
-For files that exist only in your process, the `*_bytes` methods send multipart uploads:
+Use the `*_bytes` methods for multipart uploads:
 
 ```rust
 ctx.bot
@@ -52,13 +52,13 @@ ctx.bot
     .await?;
 ```
 
-Note the public Bot API caps uploads at 50 MB. For larger files run a local Bot API server and point the client at it (`with_base_url`) — see [Running your bot](running.md).
+The public Bot API limits uploads to 50 MB. For larger files, run a local Bot API server and set its URL with `with_base_url`. See [Running your bot](running.md).
 
-Downloading what the user sent is the mirror pair: `bot.get_file(file_id)` returns a `File` with a `file_path`, and `bot.download_file(&file.file_path)` fetches the bytes.
+To download a file, call `bot.get_file(file_id)` and then `bot.download_file(&file.file_path)`.
 
 ## Formatting and escaping
 
-`SendMessageParams::with_parse_mode(ParseMode::Html)` switches on Telegram's HTML formatting. The catch is user text: anything a person types must be escaped before it goes into a template, or their `<` breaks your markup (and, in the worst case, lets them inject formatting). Two helpers cover the common cases:
+Enable Telegram formatting with `SendMessageParams::with_parse_mode(ParseMode::Html)` or `ParseMode::MarkdownV2`. Escape user text before inserting it into formatted messages:
 
 ```rust
 use telegram_api::utils::{escape_html, escape_markdown_v2};
@@ -66,8 +66,8 @@ use telegram_api::utils::{escape_html, escape_markdown_v2};
 let greeting = format!("Hello, {}!", escape_html(&user.first_name));
 ```
 
-`escape_markdown_v2` escapes every reserved punctuation character for MarkdownV2. Rule of thumb: escape every piece of user-controlled text, always, no exceptions for "trusted" names — people name themselves strange things.
+Use `escape_html` for HTML mode and `escape_markdown_v2` for MarkdownV2.
 
-## Polls, dice, locations, invoices
+## Polls, dice, locations and invoices
 
-Typed helpers cover the rest of the send surface: `send_poll` (with `SendPollParams::quiz(...)` for quizzes with a correct answer), `send_dice`, `send_location`, `send_venue`, `send_contact`, and `send_invoice` with `LabeledPrice` options. Anything not wrapped is one `bot.api().call("methodName", &params)` away.
+Typed helpers cover `send_poll` (including `SendPollParams::quiz(...)`), `send_dice`, `send_location`, `send_venue`, `send_contact` and `send_invoice` with `LabeledPrice` options. For methods that are not wrapped, use `bot.api().call("methodName", &params)`.

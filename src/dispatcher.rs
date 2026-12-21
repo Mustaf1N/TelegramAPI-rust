@@ -9,9 +9,6 @@ use crate::utils::{parse_command, BoxFuture};
 use std::future::Future;
 use std::sync::Arc;
 
-/// A handler: takes the context, returns a future that runs it.
-/// Registration takes plain closures, e.g.
-/// `|ctx| async move { ctx.reply("hi").await?; Ok(()) }`.
 pub type HandlerFn = Arc<dyn Fn(Context) -> BoxFuture<'static, BotResult<()>> + Send + Sync>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,7 +29,6 @@ pub enum UpdateKind {
 }
 
 impl UpdateKind {
-    /// Name in Telegram's `allowed_updates` lists.
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Message => "message",
@@ -108,8 +104,6 @@ struct Entry {
     handler: HandlerFn,
 }
 
-/// A named bundle of handlers with its own middleware stack.
-/// Routers are tried in inclusion order; first match wins.
 pub struct Router {
     name: String,
     handlers: Vec<Entry>,
@@ -129,13 +123,11 @@ impl Router {
         &self.name
     }
 
-    /// Wraps every handler of this router.
     pub fn middleware(&mut self, mw: Middleware) -> &mut Self {
         self.middlewares.push(mw);
         self
     }
 
-    /// Low-level registration: kind + filters + handler.
     pub fn on(
         &mut self,
         kind: UpdateKind,
@@ -163,7 +155,6 @@ impl Router {
         )
     }
 
-    /// Catch-all message handler. Put specific filters first.
     pub fn on_any_message<Fut, H>(&mut self, handler: H) -> &mut Self
     where
         H: Fn(Context) -> Fut + Send + Sync + 'static,
@@ -315,8 +306,6 @@ fn wrap(mw: Middleware, next: HandlerFn) -> HandlerFn {
     Arc::new(move |ctx: Context| mw(ctx.clone(), next.clone()))
 }
 
-/// Owns the bot and routes updates: routers in order, handlers in
-/// registration order, global middleware around router middleware.
 pub struct Dispatcher {
     bot: Bot,
     routers: Vec<Router>,
@@ -341,14 +330,11 @@ impl Dispatcher {
         self
     }
 
-    /// Global middleware: wraps every handler in every router.
     pub fn middleware(&mut self, mw: Middleware) -> &mut Self {
         self.middlewares.push(mw);
         self
     }
 
-    /// Run one update through the routers. `true` if a handler matched.
-    /// Handler errors propagate; the poller logs them and moves on.
     pub async fn feed_update(&self, update: Update) -> BotResult<bool> {
         let Some(kind) = UpdateKind::from_update(&update) else {
             return Ok(false);
@@ -391,14 +377,11 @@ impl Dispatcher {
         Ok(false)
     }
 
-    /// Long polling with default settings. See `Poller` for options.
     pub async fn start_polling(self) -> BotResult<()> {
         crate::polling::Poller::new(self).run().await
     }
 }
 
-/// Best-effort (chat_id, user_id) for FSM keying; 0 where Telegram
-/// provides none (inline queries have no chat).
 fn chat_and_user(update: &Update) -> (i64, i64) {
     let message = update
         .message

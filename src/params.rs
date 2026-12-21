@@ -1,7 +1,6 @@
 use crate::types::*;
 use serde::Serialize;
 
-/// Any keyboard you can attach to a message.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub enum ReplyMarkup {
@@ -126,7 +125,6 @@ impl EditMessageTextParams {
         }
     }
 
-    /// Edit an inline message instead of a chat message.
     pub fn inline(inline_message_id: impl Into<String>, text: impl Into<String>) -> Self {
         Self {
             chat_id: None,
@@ -430,7 +428,6 @@ impl SendPollParams {
         }
     }
 
-    /// A quiz with a known correct answer.
     pub fn quiz(
         chat_id: i64,
         question: impl Into<String>,
@@ -473,7 +470,6 @@ impl AnswerInlineQueryParams {
         }
     }
 
-    /// Seconds to cache the answer (Telegram-side).
     pub fn with_cache_time(mut self, seconds: i64) -> Self {
         self.cache_time = Some(seconds);
         self

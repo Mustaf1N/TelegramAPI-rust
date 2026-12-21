@@ -7,13 +7,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
-/// A middleware wraps a handler: it sees the context before and after,
-/// and decides whether the handler runs at all. Plain closure, e.g.
-/// `Arc::new(|ctx, next| Box::pin(async move { next(ctx).await }))`.
 pub type Middleware =
     Arc<dyn Fn(Context, HandlerFn) -> BoxFuture<'static, BotResult<()>> + Send + Sync>;
 
-/// Logs every update and how long its handler took.
 pub fn logging() -> Middleware {
     Arc::new(|ctx, next| {
         Box::pin(async move {
@@ -38,12 +34,10 @@ pub fn logging() -> Middleware {
     })
 }
 
-/// At most `limit` updates per `window` per user; the rest are dropped.
 pub fn throttle(limit: u32, window: Duration) -> Middleware {
     throttle_inner(limit, window, None)
 }
 
-/// Same as `throttle`, but over-limit users get a reply.
 pub fn throttle_with_message(
     limit: u32,
     window: Duration,
@@ -90,7 +84,6 @@ fn throttle_inner(limit: u32, window: Duration, message: Option<String>) -> Midd
     })
 }
 
-/// Handler errors become a friendly reply instead of propagating.
 pub fn error_reply(text: impl Into<String> + Send + 'static) -> Middleware {
     let text = text.into();
     Arc::new(move |ctx, next| {

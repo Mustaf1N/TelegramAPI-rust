@@ -8,8 +8,6 @@ use std::time::Duration;
 
 pub const DEFAULT_BASE_URL: &str = "https://api.telegram.org";
 
-/// The raw Bot API client: token, base URL (point it at a local Bot API
-/// server if you need big uploads), pooled HTTP, and retry policy.
 #[derive(Clone)]
 pub struct ApiClient {
     http: reqwest::Client,
@@ -33,14 +31,11 @@ impl ApiClient {
         }
     }
 
-    /// Talk to a local Bot API server instead of api.telegram.org.
     pub fn with_base_url(mut self, url: impl Into<String>) -> Self {
         self.base_url = url.into().trim_end_matches('/').to_string();
         self
     }
 
-    /// Retries before giving up (default 3). 429s wait for Telegram's
-    /// `retry_after`; network errors back off exponentially.
     pub fn with_max_retries(mut self, max_retries: u32) -> Self {
         self.max_retries = max_retries;
         self
@@ -50,8 +45,6 @@ impl ApiClient {
         format!("{}/bot{}/{}", self.base_url, self.token, method)
     }
 
-    /// Call any method by name and decode the `result` field into `T`.
-    /// Escape hatch for methods not wrapped below.
     pub async fn call<T: DeserializeOwned>(
         &self,
         method: &str,
@@ -92,7 +85,6 @@ impl ApiClient {
         decode_envelope::<T>(method, status.as_u16() as i64, &body)
     }
 
-    /// Multipart call for uploads. `files` is `(field, filename, bytes)`.
     pub async fn call_multipart<T: DeserializeOwned>(
         &self,
         method: &str,
@@ -118,7 +110,6 @@ impl ApiClient {
         decode_envelope::<T>(method, status.as_u16() as i64, &body)
     }
 
-    /// Fetch a file's bytes by the `file_path` returned from `get_file`.
     pub async fn download_file(&self, file_path: &str) -> BotResult<Vec<u8>> {
         let url = format!(
             "{}/file/bot{}/{}",
@@ -715,8 +706,6 @@ impl ApiClient {
     }
 }
 
-/// How long to wait before retrying. Only 429 (Telegram's `retry_after`)
-/// and network hiccups are worth retrying; other API errors are final.
 fn retry_delay(error: &BotError, attempt: u32) -> Option<Duration> {
     match error {
         BotError::Api {
@@ -780,7 +769,6 @@ fn decode_envelope<T: DeserializeOwned>(
     }
 }
 
-/// Edit methods return the edited message, or `true` for inline ones.
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(untagged)]

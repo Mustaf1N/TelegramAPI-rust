@@ -1,25 +1,18 @@
 use std::error::Error;
 use std::fmt;
 
-/// Everything that can go wrong talking to Telegram or running a handler.
 #[derive(Debug)]
 pub enum BotError {
-    /// Network/HTTP failure (DNS, timeouts, resets).
     Http(reqwest::Error),
-    /// Telegram said no. `retry_after` is set on 429s.
     Api {
         method: String,
         code: i64,
         description: String,
         retry_after: Option<u64>,
     },
-    /// Response body didn't match the expected shape.
     Json(serde_json::Error),
-    /// Local I/O trouble (webhook socket, files).
     Io(std::io::Error),
-    /// Your handler reported an error on purpose.
     Handler(String),
-    /// A local problem, described as text.
     Message(String),
 }
 

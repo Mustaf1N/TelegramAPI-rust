@@ -13,7 +13,7 @@ async fn main() -> telegram_api::error::BotResult<()> {
 
     router.on_message(command("start"), |ctx| async move {
         ctx.reply(
-            "I answer inline queries. In any chat, type @my_bot_name and a query — \
+            "I answer inline queries. In any chat, type @my_bot_name and a query. \
              I will offer the text back in a couple of shapes.",
         )
         .await?;

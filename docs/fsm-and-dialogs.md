@@ -1,54 +1,48 @@
 # FSM and dialogs
 
-Most bots past the echo stage are really state machines: the conversation is in one of a handful of steps, each step collects a piece of data, and at the end something happens with the whole picture. The crate's FSM support mirrors that directly.
+FSM support stores a state and a JSON data bag for each `(chat_id, user_id)` pair.
 
 ## States
 
-A state is just a string. The convention — borrowed from aiogram's `StatesGroup` — is `"Group:name"`, and the `State` type helps you build those without typos:
+A state is a string. `State` helps build names in the form `"Group:name"`:
 
 ```rust
 use telegram_api::State;
 
-const ASK_NAME: &str = "Survey:name";           // plain strings always work
-let confirm = State::new("Survey", "confirm");  // renders as "Survey:confirm"
+const ASK_NAME: &str = "Survey:name";
+let confirm = State::new("Survey", "confirm");
 ```
 
-Every conversation is keyed by `(chat_id, user_id)`, so the same person can run the survey in your private chat and in a group at the same time without the dialogs bleeding into each other.
+The same user can have separate dialogs in different chats because the key includes both ids.
 
-## Working with state in handlers
+## Using state in handlers
 
-Handlers reach the state machine through `ctx.fsm`:
+Handlers access the state through `ctx.fsm`:
 
 ```rust
 use telegram_api::State;
 
-// enter a state
 ctx.fsm.set_state(Some(State::new("Survey", "name"))).await?;
 
-// leave the machine (keeps collected data)
 ctx.fsm.set_state(None::<State>).await?;
 
-// read where we are
 let current: Option<String> = ctx.fsm.get_state().await?;
 
-// wipe everything — state and data
 ctx.fsm.clear().await?;
 ```
 
-And the data bag, for answers collected along the way:
+The data bag stores any `Serialize` / `Deserialize` value:
 
 ```rust
-ctx.fsm.set("name", &name).await?;                     // name: String
-ctx.fsm.set("age", 42).await?;                         // age: u32
+ctx.fsm.set("name", &name).await?;
+ctx.fsm.set("age", 42).await?;
 let name: Option<String> = ctx.fsm.get("name").await?;
 let age: Option<u32> = ctx.fsm.get("age").await?;
 ```
 
-Values are stored as JSON, so anything `Serialize`/`Deserialize` works: strings, numbers, your own structs.
-
 ## Routing by state
 
-`state_is` is a filter, so state handlers look like ordinary handlers:
+`state_is` is a normal filter:
 
 ```rust
 use telegram_api::filter::{command, state_is};
@@ -67,13 +61,13 @@ router.on_message(state_is(&["Survey:name"]), |ctx| async move {
 });
 ```
 
-Register `/cancel` (or any escape hatch) before the state handlers, because matching is first-match-wins. `any_state()` matches when *some* state is set, which is handy for a generic "you are mid-dialog" fallback.
+Register `/cancel` before state handlers because the first matching handler wins. `any_state()` matches when any state is set.
 
-The complete, runnable version is [`examples/dialog_bot.rs`](../examples/dialog_bot.rs) — a three-step survey with an inline confirm button.
+A complete example is in [`examples/dialog_bot.rs`](../examples/dialog_bot.rs).
 
 ## Storage
 
-By default the bot keeps states in a `MemoryStorage`: perfect for tests, demos and small bots, gone on restart. For anything serious, implement the `Storage` trait and hand it to the bot:
+The default storage is `MemoryStorage`. It is lost when the process exits. For persistent dialogs, implement `Storage`:
 
 ```rust
 use std::sync::Arc;
@@ -82,9 +76,6 @@ use telegram_api::{Bot, MemoryStorage};
 let bot = Bot::new(token).with_storage(Arc::new(MemoryStorage::new()));
 ```
 
-The trait is five async methods (`get_state`, `set_state`, `get`, `set`, `clear`) over a `StorageKey { chat_id, user_id }`; a Redis implementation is a few dozen lines. The signature pattern — methods returning `BoxFuture` — is the standard hand-rolled async-trait shape, chosen so `Arc<dyn Storage>` works without an extra async-trait crate.
+The trait has five async methods: `get_state`, `set_state`, `get`, `set` and `clear`. Keys are `StorageKey { chat_id, user_id }`. Methods return `BoxFuture` so the trait works with `Arc<dyn Storage>` without an async-trait crate.
 
-Two behaviours to know:
-
-- `set_state(None)` ends the state machine but keeps the data bag. Call `clear()` when the dialog is truly over.
-- Storage errors propagate to your handler as `BotError`. If your Redis is down, the handler fails loudly instead of silently losing the dialog — usually what you want.
+`set_state(None)` leaves the state machine but keeps the data bag. Call `clear()` to remove both state and data. Storage errors are returned to the handler as `BotError`.

@@ -1,11 +1,8 @@
 use std::future::Future;
 use std::pin::Pin;
 
-/// Boxed `Send` future returned by handlers, filters and middlewares.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
-/// A parsed `/command`: lower-cased `name` without the slash, the rest
-/// of the text as `args`, and the `@mention` if there was one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParsedCommand {
     pub name: String,
@@ -13,8 +10,6 @@ pub struct ParsedCommand {
     pub mention: Option<String>,
 }
 
-/// Parse a command. `None` for plain text, and for `/cmd@OtherBot` when
-/// `bot_username` is known; pass `None` to accept any mention.
 pub fn parse_command(text: &str, bot_username: Option<&str>) -> Option<ParsedCommand> {
     let text = text.trim_start();
     let token = text.strip_prefix('/')?;
@@ -39,7 +34,6 @@ pub fn parse_command(text: &str, bot_username: Option<&str>) -> Option<ParsedCom
     })
 }
 
-/// Escape `&`, `<`, `>` for Telegram's HTML mode.
 pub fn escape_html(input: &str) -> String {
     let mut output = String::with_capacity(input.len());
     for c in input.chars() {
@@ -53,8 +47,6 @@ pub fn escape_html(input: &str) -> String {
     output
 }
 
-/// Escape every reserved punctuation char for Telegram's MarkdownV2 mode,
-/// so user text can't break your templates.
 pub fn escape_markdown_v2(input: &str) -> String {
     let mut output = String::with_capacity(input.len());
     for c in input.chars() {
@@ -86,7 +78,6 @@ pub fn escape_markdown_v2(input: &str) -> String {
     output
 }
 
-/// Glob match: `*` is anything (possibly empty), `?` is one character.
 pub fn glob_match(pattern: &str, text: &str) -> bool {
     let pattern: Vec<char> = pattern.chars().collect();
     let text: Vec<char> = text.chars().collect();
@@ -114,8 +105,6 @@ pub fn glob_match(pattern: &str, text: &str) -> bool {
     p == pattern.len()
 }
 
-/// Cut to `max_chars` characters (not bytes — safe for UTF-8), with `…`
-/// appended when something was cut.
 pub fn truncate(input: &str, max_chars: usize) -> String {
     if input.chars().count() <= max_chars {
         return input.to_string();

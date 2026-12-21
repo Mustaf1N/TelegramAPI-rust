@@ -6,8 +6,6 @@ use crate::params::{EditMessageTextParams, ReplyMarkup, SendMessageParams};
 use crate::types::*;
 use crate::utils::ParsedCommand;
 
-/// What a handler gets: the update, the bot, this dialog's FSM context,
-/// and the parsed command if the message was one.
 #[derive(Clone)]
 pub struct Context {
     pub update: Update,
@@ -26,7 +24,6 @@ impl Context {
         }
     }
 
-    /// The message of this update — direct, or the one a callback came from.
     pub fn message(&self) -> Option<&Message> {
         self.update
             .message
@@ -42,7 +39,6 @@ impl Context {
             })
     }
 
-    /// Only real messages, no callback fallback.
     pub fn direct_message(&self) -> Option<&Message> {
         self.update
             .message
@@ -118,7 +114,6 @@ impl Context {
         None
     }
 
-    /// Message text (or the inline query string for inline updates).
     pub fn text(&self) -> Option<&str> {
         self.direct_message()
             .and_then(|m| m.text.as_deref())
@@ -146,8 +141,6 @@ impl Context {
             .ok_or_else(|| crate::error::BotError::Message("this update has no chat".into()))
     }
 
-    /// Acknowledge a button press (stops the loading spinner).
-    /// No-op returning `Ok(false)` when there is no callback.
     pub async fn answer_callback(&self, text: Option<&str>) -> BotResult<bool> {
         match &self.update.callback_query {
             Some(q) => {
@@ -160,7 +153,6 @@ impl Context {
         }
     }
 
-    /// Rewrite the text of the message a callback came from.
     pub async fn edit_current_text(&self, text: impl Into<String>) -> BotResult<MessageOrBool> {
         let query = self.update.callback_query.as_ref().ok_or_else(|| {
             crate::error::BotError::Message("no callback query in this update".into())

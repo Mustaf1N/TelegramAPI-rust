@@ -1,14 +1,10 @@
 ## What changed
 
-<!-- A short, honest summary. Link the issue if there is one. -->
-
 ## Why
 
-<!-- The problem this solves, in a sentence or two. -->
+## Testing
 
-## How it was tested
-
-- [ ] `cargo fmt --all` applied
-- [ ] `cargo clippy --all-targets -- -D warnings` passes
-- [ ] `cargo test` passes
-- [ ] Example/docs updated where behaviour changed (or N/A)
+- [ ] `cargo fmt --all -- --check`
+- [ ] `cargo clippy --all-targets -- -D warnings`
+- [ ] `cargo test`
+- [ ] Docs updated if needed

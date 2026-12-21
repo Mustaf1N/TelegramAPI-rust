@@ -34,7 +34,7 @@ async fn main() -> telegram_api::error::BotResult<()> {
         Ok(())
     });
     router.on_message(command("help"), |ctx| async move {
-        ctx.reply("/start — say hello\n/help — this text\n/ping — pong\n\nAnything else gets echoed back.")
+        ctx.reply("/start - say hello\n/help - this text\n/ping - pong\n\nAnything else gets echoed back.")
             .await?;
         Ok(())
     });

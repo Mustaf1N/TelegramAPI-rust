@@ -5,7 +5,7 @@ body:
   - type: textarea
     attributes:
       label: What happened?
-      description: Short, precise description of the behaviour you saw.
+      description: What you saw.
     validations:
       required: true
   - type: textarea
@@ -16,7 +16,7 @@ body:
   - type: textarea
     attributes:
       label: Reproduction
-      description: "A minimal main.rs is ideal. Please remove your real bot token — never paste it into an issue."
+      description: "A small main.rs is best. Remove your bot token before posting."
       placeholder: "router.on_message(command(\"start\"), |ctx| async move { ... })"
     validations:
       required: true
@@ -35,5 +35,5 @@ body:
   - type: textarea
     attributes:
       label: Logs
-      description: "The relevant part of the log around the failure (RUST_LOG=debug helps)."
+      description: "Relevant log lines around the failure (RUST_LOG=debug helps)."
       render: text
